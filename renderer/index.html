@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EdgePin</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="app" class="app" data-edge="right">
+      <div
+        id="edgeStrip"
+        class="edge-strip"
+        role="button"
+        tabindex="0"
+        aria-label="EdgePin 贴边细条"
+        title="按住拖动改变位置 · 悬停展开 · 右键更多"
+      ></div>
+
+      <main class="shell" id="shell">
+        <div class="grain" aria-hidden="true"></div>
+
+        <header class="topbar" id="topbar">
+          <div class="brand" aria-label="EdgePin">
+            <span class="brand-mark" data-icon="brand"></span>
+            <span class="brand-copy">
+              <span class="brand-name">EdgePin</span>
+              <span class="brand-date" id="todayLabel">今天</span>
+            </span>
+          </div>
+          <div class="top-actions">
+            <button class="icon-btn" type="button" data-action="new-task" aria-label="新建任务" title="新建任务">
+              <span data-icon="plus"></span>
+            </button>
+            <button class="icon-btn" type="button" data-action="layer" aria-label="已置顶" aria-pressed="true" title="已置顶">
+              <span data-icon="pin"></span>
+            </button>
+            <button class="icon-btn" type="button" data-action="edge" aria-label="贴边收起" aria-pressed="false" title="贴边收起">
+              <span data-icon="edge"></span>
+            </button>
+            <button class="icon-btn" type="button" data-action="more" aria-label="更多菜单" title="更多">
+              <span data-icon="more"></span>
+            </button>
+            <button class="icon-btn close-btn" type="button" data-action="close" aria-label="收进托盘" title="收进托盘">
+              <span data-icon="close"></span>
+            </button>
+          </div>
+        </header>
+
+        <section class="tasks-view" id="tasksView" aria-label="任务列表">
+          <div class="list-scroll" id="listScroll">
+            <div id="listContent" class="list-content"></div>
+            <div id="emptyState" class="empty-state" hidden>
+              <div class="empty-graphic" aria-hidden="true">
+                <span class="empty-card"></span>
+                <span class="empty-line l1"></span>
+                <span class="empty-line l2"></span>
+                <span class="empty-line l3"></span>
+                <span class="empty-rail"></span>
+              </div>
+              <p class="empty-title">这里还很安静</p>
+              <p class="empty-sub">双击空白处，或点右上角的 ＋</p>
+            </div>
+          </div>
+
+          <footer class="footer">
+            <span class="remaining" id="remainingLabel">0 项待办</span>
+            <div class="sort-switch" role="group" aria-label="排序方式">
+              <button type="button" class="sort-btn" data-sort="manual">手动</button>
+              <button type="button" class="sort-btn" data-sort="due">时间</button>
+            </div>
+            <div class="footer-actions">
+              <button class="icon-btn small" type="button" id="archiveBtn" aria-label="归档与统计" title="归档与统计">
+                <span data-icon="archive"></span>
+              </button>
+              <button class="icon-btn small" type="button" id="settingsBtn" aria-label="外观设置" title="外观设置">
+                <span data-icon="sliders"></span>
+              </button>
+            </div>
+          </footer>
+        </section>
+
+        <section class="page archive-page" id="archivePage" aria-label="归档与统计" hidden>
+          <header class="page-head">
+            <button class="icon-btn" type="button" id="archiveBack" aria-label="返回任务列表" title="返回">
+              <span data-icon="back"></span>
+            </button>
+            <div class="page-heading">
+              <span class="page-kicker">记录</span>
+              <h2>归档与统计</h2>
+            </div>
+            <button class="text-btn danger-text" type="button" id="archiveClear">清空</button>
+          </header>
+          <div class="page-body archive-body" id="archiveBody"></div>
+        </section>
+
+        <div class="scrim" id="scrim" hidden></div>
+
+        <aside class="drawer" id="appearanceDrawer" aria-label="外观设置" aria-hidden="true">
+          <header class="drawer-head">
+            <div>
+              <span class="page-kicker">材质</span>
+              <h2>外观设置</h2>
+            </div>
+            <button class="icon-btn" type="button" data-action="close-appearance" aria-label="关闭外观设置" title="关闭">
+              <span data-icon="close"></span>
+            </button>
+          </header>
+
+          <div class="drawer-body">
+            <section class="setting-block">
+              <div class="setting-label">主题</div>
+              <div class="seg seg-three" id="themeSeg" role="group" aria-label="主题">
+                <button type="button" data-theme-value="dark">深色</button>
+                <button type="button" data-theme-value="light">浅色</button>
+                <button type="button" data-theme-value="glass">毛玻璃</button>
+              </div>
+            </section>
+
+            <section class="setting-block">
+              <label class="setting-label" for="fontSelect">字体</label>
+              <select id="fontSelect" class="select"></select>
+            </section>
+
+            <section class="setting-block font-size-block">
+              <div class="setting-row">
+                <label class="setting-label" for="fontSizeRange">字号</label>
+                <output class="value" id="fontSizeValue">14</output>
+              </div>
+              <input id="fontSizeRange" class="range" type="range" min="12" max="24" step="1" />
+            </section>
+
+            <section class="setting-block">
+              <div class="setting-label">长标题显示</div>
+              <div class="seg" id="titleModeSeg" role="group" aria-label="长标题显示">
+                <button type="button" data-title-mode="wrap">自动换行</button>
+                <button type="button" data-title-mode="ellipsis">省略</button>
+              </div>
+              <p class="hint">省略时鼠标悬停标题可看完整内容</p>
+            </section>
+
+            <section class="setting-block">
+              <div class="setting-label">文字颜色</div>
+              <div class="color-field">
+                <input class="color-picker" id="fgPicker" type="color" aria-label="文字颜色取色器" />
+                <input class="hex-input" id="fgHex" type="text" maxlength="7" spellcheck="false" aria-label="文字颜色 HEX" />
+              </div>
+              <div class="palette" id="fgPalette" aria-label="文字默认颜色"></div>
+            </section>
+
+            <section class="setting-block">
+              <div class="setting-label">背景颜色</div>
+              <div class="color-field">
+                <input class="color-picker" id="bgPicker" type="color" aria-label="背景颜色取色器" />
+                <input class="hex-input" id="bgHex" type="text" maxlength="7" spellcheck="false" aria-label="背景颜色 HEX" />
+              </div>
+              <div class="palette" id="bgPalette" aria-label="背景默认颜色"></div>
+            </section>
+
+            <section class="setting-block">
+              <div class="setting-row">
+                <label class="setting-label" for="alphaRange">背景透明度</label>
+                <output class="value" id="alphaValue">72%</output>
+              </div>
+              <input id="alphaRange" class="range" type="range" min="0" max="100" step="1" />
+            </section>
+
+            <section class="setting-block">
+              <div class="setting-row">
+                <label class="setting-label" for="radiusRange">圆角</label>
+                <output class="value" id="radiusValue">14</output>
+              </div>
+              <input id="radiusRange" class="range" type="range" min="0" max="28" step="1" />
+            </section>
+
+            <section class="setting-block">
+              <div class="setting-label">贴边位置</div>
+              <div class="seg seg-three" id="edgeSeg" role="group" aria-label="贴边位置">
+                <button type="button" data-edge-value="left">左</button>
+                <button type="button" data-edge-value="right">右</button>
+                <button type="button" data-edge-value="top">上</button>
+              </div>
+            </section>
+
+            <section class="setting-block">
+              <div class="setting-label">排序方式</div>
+              <div class="seg" id="sortSeg" role="group" aria-label="排序方式">
+                <button type="button" data-sort-value="manual">手动</button>
+                <button type="button" data-sort-value="due">按截止时间</button>
+              </div>
+            </section>
+
+            <section class="setting-block reset-block">
+              <button class="text-btn" type="button" id="resetAppearance">恢复默认外观</button>
+              <p class="hint">只重置外观，不影响任务数据。</p>
+            </section>
+          </div>
+        </aside>
+
+        <div class="popup-menu" id="popupMenu" role="menu" hidden></div>
+
+        <dialog class="modal" id="taskDialog" aria-label="任务详情">
+          <div class="modal-card">
+            <header class="modal-head">
+              <div>
+                <span class="page-kicker">任务</span>
+                <h2>任务详情</h2>
+              </div>
+              <button class="icon-btn" type="button" data-close-dialog aria-label="关闭任务详情" title="关闭">
+                <span data-icon="close"></span>
+              </button>
+            </header>
+            <div class="modal-body">
+              <label class="field">
+                <span>标题</span>
+                <input id="detailTitle" type="text" maxlength="500" autocomplete="off" />
+              </label>
+              <label class="field">
+                <span>备注</span>
+                <textarea id="detailNote" rows="3" maxlength="5000" placeholder="补充一点上下文…"></textarea>
+              </label>
+              <div class="field">
+                <span>截止时间</span>
+                <div class="inline-field">
+                  <button class="value-button" id="detailDueButton" type="button">
+                    <span id="detailDueText">未设置</span>
+                    <span class="value-chevron" data-icon="chevron"></span>
+                  </button>
+                  <input id="detailDue" type="hidden" />
+                  <button class="mini-btn" type="button" id="clearDue">清除</button>
+                </div>
+              </div>
+              <div class="field">
+                <span>优先级</span>
+                <div class="priority-seg" id="prioritySeg" role="group" aria-label="优先级">
+                  <button type="button" data-priority="0"><i class="dot none"></i>无</button>
+                  <button type="button" data-priority="1"><i class="dot p1"></i>低</button>
+                  <button type="button" data-priority="2"><i class="dot p2"></i>中</button>
+                  <button type="button" data-priority="3"><i class="dot p3"></i>高</button>
+                </div>
+              </div>
+              <label class="field">
+                <span>分组</span>
+                <select id="detailGroup" class="select"></select>
+              </label>
+              <div class="field">
+                <span>标签</span>
+                <div class="inline-field">
+                  <div class="tag-picker" id="tagPicker"></div>
+                  <button class="mini-btn" type="button" id="tagEdit">选择</button>
+                </div>
+              </div>
+
+              <section class="repeat-panel">
+                <div class="repeat-head">
+                  <span class="setting-label">重复</span>
+                  <span class="hint" id="repeatHint">完成后自动生成下一次</span>
+                </div>
+                <div class="repeat-grid">
+                  <label class="field compact">
+                    <span>频率</span>
+                    <select id="repeatFreq" class="select">
+                      <option value="none">不重复</option>
+                      <option value="daily">每天</option>
+                      <option value="weekly">每周</option>
+                      <option value="monthly">每月</option>
+                    </select>
+                  </label>
+                  <label class="field compact" id="repeatIntervalWrap">
+                    <span>间隔</span>
+                    <div class="inline-field">
+                      <span class="prefix">每</span>
+                      <input id="repeatInterval" type="number" min="1" max="99" step="1" />
+                      <span class="suffix" id="repeatUnit">天</span>
+                    </div>
+                  </label>
+                </div>
+                <div class="weekday-row" id="weekdayRow" hidden>
+                  <button type="button" data-weekday="1">一</button>
+                  <button type="button" data-weekday="2">二</button>
+                  <button type="button" data-weekday="3">三</button>
+                  <button type="button" data-weekday="4">四</button>
+                  <button type="button" data-weekday="5">五</button>
+                  <button type="button" data-weekday="6">六</button>
+                  <button type="button" data-weekday="7">日</button>
+                </div>
+                <label class="field compact" id="monthdayWrap" hidden>
+                  <span>每月几号</span>
+                  <input id="repeatMonthday" type="number" min="1" max="31" step="1" />
+                </label>
+                <label class="field compact" id="repeatUntilWrap">
+                  <span>结束日期（可选）</span>
+                  <input id="repeatUntil" type="date" />
+                </label>
+              </section>
+            </div>
+            <footer class="modal-foot">
+              <button class="text-btn danger-text" type="button" id="detailDelete">删除</button>
+              <span class="foot-spacer"></span>
+              <button class="text-btn" type="button" data-close-dialog>取消</button>
+              <button class="primary-btn" type="button" id="detailSave">保存</button>
+            </footer>
+          </div>
+        </dialog>
+
+        <dialog class="modal picker-modal" id="dueDialog" aria-label="选择截止时间">
+          <div class="modal-card picker-card">
+            <header class="modal-head">
+              <div>
+                <span class="page-kicker">时间</span>
+                <h2>选择截止时间</h2>
+              </div>
+              <button class="icon-btn" type="button" data-close-due aria-label="关闭时间选择" title="关闭">
+                <span data-icon="close"></span>
+              </button>
+            </header>
+            <div class="modal-body picker-body">
+              <label class="field compact">
+                <span>日期</span>
+                <input id="dueDate" type="date" />
+              </label>
+              <div class="wheel-labels" aria-hidden="true">
+                <span>小时</span>
+                <span>分钟</span>
+              </div>
+              <div class="wheel-stage">
+                <div class="wheel-frame">
+                  <div class="wheel" id="hourWheel" role="listbox" aria-label="小时"></div>
+                </div>
+                <span class="wheel-colon" aria-hidden="true">:</span>
+                <div class="wheel-frame">
+                  <div class="wheel" id="minuteWheel" role="listbox" aria-label="分钟"></div>
+                </div>
+              </div>
+              <p class="wheel-hint">上下滚动，松手自动吸附到中间</p>
+            </div>
+            <footer class="modal-foot">
+              <button class="text-btn danger-text" type="button" id="dueClear">清除</button>
+              <span class="foot-spacer"></span>
+              <button class="text-btn" type="button" id="dueCancel">取消</button>
+              <button class="primary-btn" type="button" id="dueConfirm">√ 确定</button>
+            </footer>
+          </div>
+        </dialog>
+
+        <dialog class="modal picker-modal" id="tagDialog" aria-label="选择标签">
+          <div class="modal-card picker-card">
+            <header class="modal-head">
+              <div>
+                <span class="page-kicker">标签</span>
+                <h2>选择标签</h2>
+              </div>
+              <button class="icon-btn" type="button" data-close-tags aria-label="关闭标签选择" title="关闭">
+                <span data-icon="close"></span>
+              </button>
+            </header>
+            <div class="modal-body">
+              <div class="tag-picker" id="tagChoices"></div>
+            </div>
+            <footer class="modal-foot">
+              <button class="text-btn danger-text" type="button" id="tagClear">清除</button>
+              <span class="foot-spacer"></span>
+              <button class="text-btn" type="button" id="tagCancel">取消</button>
+              <button class="primary-btn" type="button" id="tagConfirm">√ 确定</button>
+            </footer>
+          </div>
+        </dialog>
+
+        <dialog class="modal" id="organizerDialog" aria-label="分组与标签">
+          <div class="modal-card">
+            <header class="modal-head">
+              <div>
+                <span class="page-kicker">组织</span>
+                <h2>分组与标签</h2>
+              </div>
+              <button class="icon-btn" type="button" data-close-dialog aria-label="关闭分组与标签" title="关闭">
+                <span data-icon="close"></span>
+              </button>
+            </header>
+            <div class="modal-body organizer-body">
+              <section>
+                <div class="section-title-row">
+                  <span class="setting-label">分组</span>
+                  <span class="hint">上下移动调整顺序</span>
+                </div>
+                <div class="organizer-list" id="groupList"></div>
+                <form class="add-row" id="addGroupForm">
+                  <input id="newGroupName" type="text" maxlength="80" placeholder="新分组名称" autocomplete="off" />
+                  <button class="icon-btn small" type="submit" aria-label="添加分组" title="添加分组">
+                    <span data-icon="plus"></span>
+                  </button>
+                </form>
+              </section>
+              <section>
+                <div class="section-title-row">
+                  <span class="setting-label">标签</span>
+                  <span class="hint">名称与颜色</span>
+                </div>
+                <div class="organizer-list" id="tagList"></div>
+                <form class="add-row" id="addTagForm">
+                  <input id="newTagName" type="text" maxlength="40" placeholder="新标签名称" autocomplete="off" />
+                  <input id="newTagColor" class="color-picker tiny" type="color" value="#66BFB0" aria-label="新标签颜色" />
+                  <button class="icon-btn small" type="submit" aria-label="添加标签" title="添加标签">
+                    <span data-icon="plus"></span>
+                  </button>
+                </form>
+                <div class="palette tag-palette" id="tagPalette" aria-label="标签默认颜色"></div>
+              </section>
+            </div>
+            <footer class="modal-foot">
+              <span class="hint">分组内的任务不会被删除</span>
+              <span class="foot-spacer"></span>
+              <button class="primary-btn" type="button" data-close-dialog>完成</button>
+            </footer>
+          </div>
+        </dialog>
+
+        <dialog class="modal confirm-modal" id="confirmDialog" aria-label="确认操作">
+          <div class="modal-card confirm-card">
+            <header class="modal-head">
+              <div>
+                <span class="page-kicker" id="confirmKicker">确认</span>
+                <h2 id="confirmTitle">确认操作</h2>
+              </div>
+            </header>
+            <div class="modal-body">
+              <p class="confirm-message" id="confirmMessage"></p>
+            </div>
+            <footer class="modal-foot">
+              <span class="foot-spacer"></span>
+              <button class="text-btn" type="button" id="confirmCancel">取消</button>
+              <button class="primary-btn" type="button" id="confirmOk">确定</button>
+            </footer>
+          </div>
+        </dialog>
+
+        <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+          <span id="toastMessage"></span>
+          <button type="button" id="toastAction" hidden></button>
+        </div>
+
+        <div class="resize-grip" id="resizeGrip" aria-hidden="true"></div>
+      </main>
+    </div>
+
+    <script src="app.js" defer></script>
+  </body>
+</html>
